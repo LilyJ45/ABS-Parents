@@ -1,5 +1,6 @@
-from flask import Flask
-from flask import request
+from flask import Flask, jsonify, request, g
+from passlib.hash import bcrypt
+from session_store import SessionStore
 from db import DB
 
 app = Flask(__name__)
@@ -75,6 +76,75 @@ def get_feed_by_region(region_name):
     all_posts = db.readAllRecords()
     filtered_posts = [post for post in all_posts if post['region'].lower() == region_name.lower()]
     return filtered_posts, {"Access-Control-Allow-Origin":"*"}
+
+@app.route("/users", methods=["POST"]) # fix the if logic on this
+def create_user():
+    db = DB("trails.db")
+    print(request.form)
+    d = {"first_name": request.form['first_name'],
+        "last_name": request.form['last_name'],
+        "email": request.form['email'],
+        "password": request.form['password'],
+        "region": request.form['region'] 
+        }
+    if  db.getUserPasswordByEmail(request.form['email']) is None:
+        db.saveUser(d)
+        return "Created", 201, {"Access-Control-Allow-Origin":"*"}
+    else:
+        return "User already exists", 200, {"Access-Control-Allow-Origin":"*"}
+
+session_store = SessionStore()
+
+def load_session_data():
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith('Bearer '):
+        session_id = auth_header.removeprefix('Bearer ')
+    else:
+        session_id = None
+
+    if session_id:
+        session_data = session_store.get_session_data(session_id)
+        print("The session data is ", session_data)
+
+    if session_id == None or session_data==None:
+        session_id = session_store.create_session()
+        session_data = session_store.get_session_data(session_id)
+
+    g.session_id = session_id
+    g.session_data = session_data
+    print(f'I loaded the session data {g.session_id}')
+
+@app.route("/sessions", methods = ["GET"])
+def retrieveSession():
+    return{
+        "id": g.session_id,
+        "data": g.session_data
+    }, 200, {"Access-Control-Allow_Origin": "*"}
+
+@app.route("/sessions", methods = ["DELETE"])
+def deleteSessionData():
+    if "id" in g.session_data:
+        del g.session_data["id"]
+    return "Deleted", 200, {"Access-Control-Allow_Origin": "*"}
+
+@app.route("/sessions/auth", methods = ["POST"])
+def validateUser():
+    email = request.form["email"]
+    password = request.form["password"]
+    print(f'the email is {email} the password is {password}')
+
+    t = DB('trails.db')
+    valid = t.validatePassword(email, password)
+    if valid:
+        g.session_data["user_id"] = email
+        print ("I just set the g.session_data to ", g.session_data)
+        return{
+            "msg": "Valid email",
+            "id": g.session_id
+        }, 200, {"Access-Control-Allow_Origin": "*"}
+    else:
+        return "Invalid login {email}", 401, {"Access-Control-Allow_Origin": "*"}
+
 
 @app.errorhandler(404)
 def not_found(error):
