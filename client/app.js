@@ -2,6 +2,10 @@ console.log("connected")
 const url = "http://localhost:5000"
 
 function load(){
+    if (!isLoggedIn()){
+        alert("Please login first")
+        return;
+    }
     //blank out feed div
     let feed_div = document.querySelector(".feed")
     feed_div.innerHTML = ""
@@ -15,49 +19,29 @@ function load(){
                     data.forEach(post => load_feed(post));
     })
 })
+.then(function(response){
+    return response.json().then(function(data){
+        console.log("the data is ", data);
+
+        if (response.status === 200){
+            localStorage.setItem('sessionID', data.id);
+            showSuccess("logged in!")
+            loginModal.style.display = "none";
+            load()
+        }else{
+            loginModal.style.display = "none";
+            alert("Unable to sign in")
+        }
+    })
+})
+.catch(function(error){
+    alert("Error: "+ error.message);
+})
 }
-
-/*function load_feed(post){
-    let feed_div = document.querySelector(".feed")
-    let div = document.createElement("article")
-
-    let titleh2 = document.createElement("h2")
-    let authorh4 = document.createElement("h4")
-    let datep = document.createElement("p")
-    let regionh3 = document.createElement("h3")
-    let postDescriptionp = document.createElement("p")
-    let deleteButton = document.createElement("p")
-    deleteButton.innerHTML = "delete"
-    let editButton = document.createElement("p")
-    editButton.innerHTML = "edit"
-
-    deleteButton.onclick = function(){
-        do_delete(post.id)
-    }
-
-    editButton.onclick = function(){
-        do_edit(post)
-    }
-
-    feed_div.append(div)
-    div.append(titleh2)
-    div.append(authorh4)
-    div.append(datep)
-    div.append(regionh3)
-    div.append(postDescriptionp)
-    div.append(deleteButton)
-    div.append(editButton)
-
-    titleh2.innerHTML = post.title
-    authorh4.innerHTML = post.author
-    datep.innerHTML = post.date
-    regionh3.innerHTML = post.region
-    postDescriptionp.innerHTML = post.post
-}*/
 
 function load_feed(post){
     let feed_div = document.querySelector(".feed");
-    let div = document.createElement("article"); // This is the main card
+    let div = document.createElement("article");
 
     let titleH2 = document.createElement("h2");
     titleH2.innerHTML = post.title;
@@ -121,6 +105,10 @@ function load_regional_feed(region) {
 }
 
 function addNewPost(){
+    if (!isLoggedIn()){
+        alert("Please login first")
+        return;
+    }
     //get the form data
     let date = document.querySelector('#date').value
     let author = document.querySelector('#author').value
@@ -162,7 +150,52 @@ function addNewPost(){
     //display results
 }
 
+function registerUser(){
+    //get the form data
+    let first_name = document.querySelector('#first_name').value
+    console.log("The first name is ", first_name)
+    let last_name = document.querySelector('#last_name').value
+    console.log("The last name is ", last_name)
+    let email = document.querySelector('#email').value
+    console.log("The email is ", email)
+    let password = document.querySelector('#password').value
+    console.log("The password is ", password)
+    let region = document.querySelector('#region').value
+    console.log("The region is ", region)
+
+    //get it ready to send to api
+    let data = "first_name="+encodeURIComponent(first_name)
+    data += "&last_name="+encodeURIComponent(last_name)
+    data += "&email="+encodeURIComponent(email)
+    data += "&password="+encodeURIComponent(password)
+    data += "&region="+encodeURIComponent(region)
+
+    let submit_method = "POST"
+    const button_text = document.querySelector("#create_user_button").innerHTML
+    let addurl = url+"/users"
+        addurl = url + "/users" + email
+
+    //send to api
+    fetch(addurl, {
+        method: submit_method,
+        body: data,
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        }
+    })
+        .then(function(response){
+            console.log("Saved")
+            load()
+        })
+
+    //display results
+}
+
 function do_delete(id){
+    if (!isLoggedIn()){
+        alert("Please login first")
+        return;
+    }
     console.log("you are going to delete post: ", id)
     
     // confirm() returns 'true' if they click OK, and 'false' if they click Cancel
@@ -204,6 +237,45 @@ function reset_form(){
 
     document.querySelector("#postSubmitButton").innerHTML = "SUBMIT"
 }
+
+function isLoggedIn(){
+    var sessionID = localStorage.getItem('sessionID');
+    return sessionID !== null && sessionID !== "";
+}
+
+function loginUser() {
+    console.log("log the user in here");
+    let login_email = document.querySelector('#login_input_email').value;
+    let login_password = document.querySelector('#login_input_password').value;
+    console.log("Your email is " + login_email + "your password is " + login_password);
+
+    var data = "email=" + encodeURIComponent(login_email);
+    data += "&password=" + encodeURIComponent(login_password);
+
+    fetch("https://localhost:5000/sessions/auth", {
+        body: data,
+        method: "POST",
+        headers: {
+            "Authorization": authorizationHeader(),
+            "Content_Type": "application/x-www-form-urlencoded"
+        }
+    })
+    .then(function(response){
+        return response.json().then(function(data){
+            console.log("The data is ", data);
+
+            if (response.status === 200){
+                localStorage.setItem('SessionID', data.id);
+                showSuccess("logged in!")
+                loginModal.style.display = "none";
+                load()
+            }else{
+                loginModal.style.display = "none";
+            }
+        })
+    })
+}
+
 
 let postButton = document.querySelector("#postSubmitButton")
 postButton.onclick = addNewPost
