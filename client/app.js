@@ -252,7 +252,7 @@ function loginUser() {
     var data = "email=" + encodeURIComponent(login_email);
     data += "&password=" + encodeURIComponent(login_password);
 
-    fetch("https://localhost:5000/sessions/auth", {
+    fetch(url + "/sessions/auth", {
         body: data,
         method: "POST",
         headers: {
