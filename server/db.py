@@ -1,4 +1,5 @@
 import sqlite3
+from passlib.hash import bcrypt
 
 def dict_factory(cursor, row):
     fields = []
@@ -48,6 +49,28 @@ class DB:
     def editRecord(self, id, record):
         data = [record["date"], record["author"], record["region"], record["title"], record["post"], id]
         self.cursor.execute("UPDATE posts SET date =?, author=?, region =?, title =?, post=? WHERE id = ?;", data)
+        self.connection.commit()
+
+    def validatePassword(self, email, password):
+        stored_password = self.getUserPAsswordByEmail(email)
+        if stored_password is not None:
+            if bcrypt.verify(password, stored_password[0]):
+                print ("Valid")
+                return True
+        return False
+    
+    def userExists(self,email):
+        data = [email]
+        self.cursor.execute("SELECT * FROM users WHERE email =?",[data])
+        rows = self.cursor.fetchone()
+        print ("the rows are: ", rows)
+        return len(rows) > 0
+    
+    def saveUser(self, record):
+        plaintext_password = record["password"]
+        encrypted_password = bycrypt.hash(plaintext_password)
+        data = [record["first_name"], record["last_name"], record["email"], encrypted_password]
+        self.cursor.execute("INSERT INTO users (first_name, last_name, email, password) VALUES (?,?,?,?)", data)
         self.connection.commit()
 
     def close(self):
