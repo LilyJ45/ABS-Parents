@@ -41,6 +41,54 @@
         </select>
         <button id ="filterSubmitButton" type="button">Filter</button>
     </form>
+
+<div id="user_modal" class="modal">
+        <div class="modal-content">
+            <span id = "close-user-modal" class="close">&times;</span>
+            <form id = user_form>
+                <label for="user_input_fname">First Name:</label>
+                <input id="user_input_fname" type="text">
+                <label for="user_input_lname">Last Name:</label>
+                <input id="user_input_lname" type="text">
+                <label for="user_input_email">Email:</label>
+                <input id="user_input_email" type="text">
+                <label for="user_input_password">Password:</label>
+                <input id="user_input_password" type="text">
+                <label for="user_input_region">Region:</label>
+                <select id="user_input_region">
+                    <option value="Utah">Utah</option>
+                    <option value="California">California</option>
+                    <option value="North Carolina">North Carolina</option>
+                    <option value="South Carolina">South Carolina</option>
+                    <option value="Tennessee">Tennessee</option>
+                </select>
+
+                <button id ="user_submit_button" type="button">Register User</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="login_modal" class="modal">
+        <div class="modal-content">
+            <span id = "close-login-modal" class="close">&times;</span>
+            <form id = login_form>
+                <label for="login_input_email">Email:</label>
+                <input id="login_input_email" type="text">
+                <label for="login_input_password">Password:</label>
+                <input id="login_input_password" type="text">
+
+                <button id ="login_submit_button" type="button">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id ="success_modal" class = "success_modal">
+    <div class="success-content">
+        User Added Successfully
+    </div>
+    </div>
+
+
     <h2>Feed:</h2>
     <div class="feed">
         <button id ="trail_delete_button" type="button">Delete</button>
