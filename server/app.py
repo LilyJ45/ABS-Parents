@@ -4,11 +4,22 @@ from db import DB
 
 app = Flask(__name__)
 
-@app.route("/home/<int:id>", methods=["OPTIONS"])
-def do_preflight(id):
-    return '', 204, {"Access-Control-Allow-Origin":"*", 
-                     "Access-Control-Allow-Methods":"PUT, DELETE", 
-                     "Access-Control-Allow-Headers":"Content-Type"}
+@app.before_request
+def before_request_function():
+    if request.method == "OPTIONS":
+        response = app.response_cass("", status=204)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        return response
+    load_session_data()
+
+@app.after_request
+def after_request_func(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    return response
 
 @app.route("/home", methods=["GET"])
 def get_feed():
