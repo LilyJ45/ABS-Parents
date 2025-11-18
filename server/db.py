@@ -68,7 +68,7 @@ class DB:
     
     def saveUser(self, record):
         plaintext_password = record["password"]
-        encrypted_password = bycrypt.hash(plaintext_password)
+        encrypted_password = bcrypt.hash(plaintext_password)
         data = [record["first_name"], record["last_name"], record["email"], encrypted_password]
         self.cursor.execute("INSERT INTO users (first_name, last_name, email, password) VALUES (?,?,?,?)", data)
         self.connection.commit()
