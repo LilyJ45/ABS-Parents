@@ -2,56 +2,100 @@ console.log("connected")
 const url = "http://localhost:5000"
 let editID = null; 
 
+// --- MAIN FEED LOAD ---
 function load(){
     let createForm = document.getElementById("create_post_form");
+    let createHeader = document.getElementById("create_post_header"); // New Header
     let filterForm = document.getElementById("filter_form");
-    let loggedOutButtons = document.getElementById("logged_out_buttons");
-    let logoutButton = document.getElementById("logout");
+    let feedHeader = document.getElementById("feed_header"); // Main Feed Header
     
-    // Default URL (fetch all posts)
+    let loggedOutButtons = document.getElementById("logged_out_buttons");
+    let loggedInButtons = document.getElementById("logged_in_buttons"); 
+    let myPostsButton = document.getElementById("my_posts_btn");
+    
+    // Always HIDE create form and header in main feed
+    if(createForm) createForm.style.display = "none";
+    if(createHeader) createHeader.style.display = "none";
+    
+    // Reset Header Text
+    if(feedHeader) feedHeader.innerHTML = "Feed:";
+
     let fetchUrl = url + "/home";
 
     if (!isLoggedIn()){
-        // LOGGED OUT STATE
-        if(createForm) createForm.style.display = "none";
-        if(filterForm) filterForm.style.display = "flex"; // Show Filter
-        if(loggedOutButtons) loggedOutButtons.style.display = "block";
-        if(logoutButton) logoutButton.style.display = "none";
+        // LOGGED OUT
+        if(filterForm) filterForm.style.display = "flex"; 
+        if(loggedOutButtons) loggedOutButtons.style.display = "flex"; 
+        if(loggedInButtons) loggedInButtons.style.display = "none";   
     } else {
-        // LOGGED IN STATE
-        if(createForm) createForm.style.display = "flex";
-        if(filterForm) filterForm.style.display = "none"; // Hide Filter
+        // LOGGED IN
+        if(filterForm) filterForm.style.display = "none"; 
         if(loggedOutButtons) loggedOutButtons.style.display = "none";
-        if(logoutButton) logoutButton.style.display = "block";
+        if(loggedInButtons) loggedInButtons.style.display = "flex";   
 
-        // Change URL to fetch ONLY the user's region
+        // Filter by Region
         let userRegion = localStorage.getItem('userRegion');
         if (userRegion) {
-            console.log("Fetching feed for region:", userRegion);
             fetchUrl = url + "/home/region/" + encodeURIComponent(userRegion);
+        }
+
+        // --- TOGGLE LOGIC: Set button to "My Posts" ---
+        if (myPostsButton) {
+            myPostsButton.innerHTML = "My Posts";
+            myPostsButton.onclick = loadMyPosts;
         }
     }
 
-    //blank out feed div
     let feed_div = document.querySelector(".feed")
     feed_div.innerHTML = ""
-    
     reset_form()
 
     fetch(fetchUrl)
-        .then(function(response){
-            return response.json(); 
+        .then(response => response.json())
+        .then(data => {
+            data.forEach(post => load_feed(post, false)); 
         })
-        .then(function(data){
-            console.log(data)
-            data.forEach(post => load_feed(post));
-        })
-        .catch(function(error){
-            console.error("Error:", error);
-        });
+        .catch(error => console.error("Error:", error));
 }
 
-function load_feed(post){
+// --- MY POSTS TAB LOAD ---
+function loadMyPosts(){
+    let createForm = document.getElementById("create_post_form");
+    let createHeader = document.getElementById("create_post_header"); // New Header
+    let filterForm = document.getElementById("filter_form");
+    let myPostsButton = document.getElementById("my_posts_btn");
+    let feedHeader = document.getElementById("feed_header"); // Main Feed Header
+
+    // SHOW Create form and header here
+    if(createForm) createForm.style.display = "flex";
+    if(createHeader) createHeader.style.display = "block";
+
+    // HIDE Filter form
+    if(filterForm) filterForm.style.display = "none";
+    
+    // Change Header Text
+    if(feedHeader) feedHeader.innerHTML = "My Posts:";
+
+    // --- TOGGLE LOGIC: Set button to "Back to Feed" ---
+    if (myPostsButton) {
+        myPostsButton.innerHTML = "Back to Feed";
+        myPostsButton.onclick = load; 
+    }
+
+    let feed_div = document.querySelector(".feed")
+    feed_div.innerHTML = ""
+
+    fetch(url + "/home/my-posts", {
+        headers: { "Authorization": authorizationHeader() }
+    })
+        .then(response => response.json())
+        .then(data => {
+            data.forEach(post => load_feed(post, true)); 
+        })
+        .catch(error => console.error("Error:", error));
+}
+
+function load_feed(post, isEditable){
     let feed_div = document.querySelector(".feed");
     let div = document.createElement("article");
 
@@ -77,7 +121,6 @@ function load_feed(post){
     let postDescriptionp = document.createElement("p");
     postDescriptionp.innerHTML = post.post;
 
-    // Create the controls div, but don't append it yet
     let controlsDiv = document.createElement("div");
     controlsDiv.className = "post-controls"; 
 
@@ -102,8 +145,8 @@ function load_feed(post){
     div.append(infoDiv);
     div.append(postDescriptionp);
 
-    // Only append controls if logged in
-    if (isLoggedIn()) {
+    // Only append controls if this specific feed view allows it
+    if (isEditable) {
         div.append(controlsDiv);
     }
 }
@@ -113,16 +156,11 @@ function load_regional_feed(region) {
     feed_div.innerHTML = "";
 
     fetch(url + `/home/region/${encodeURIComponent(region)}`)
-        .then(function(response){
-            return response.json();
+        .then(response => response.json())
+        .then(data => {
+            data.forEach(post => load_feed(post, false)); 
         })
-        .then(function(data){
-            console.log(data);
-            data.forEach(post => load_feed(post));
-        })
-        .catch(function(error){
-            console.error("Error loading regional feed:", error);
-        });
+        .catch(error => console.error("Error loading regional feed:", error));
 }
 
 function addNewPost(){
@@ -136,7 +174,6 @@ function addNewPost(){
     let postInput = document.querySelector('#post');
 
     if (!authorInput || !titleInput || !postInput) {
-        console.error("One or more input fields are missing from the DOM");
         return;
     }
 
@@ -167,9 +204,9 @@ function addNewPost(){
         .then(function(response){
             if (response.ok) {
                 console.log("Saved")
-                load()
+                loadMyPosts() // Reload "My Posts" after saving
+                reset_form()
             } else {
-                console.log("Error saving post");
                 response.text().then(text => alert("Failed to save: " + text));
             }
         })
@@ -185,8 +222,6 @@ function registerUser(){
     let password = document.querySelector('#user_input_password').value;
     let region = document.querySelector('#user_input_region').value;
 
-    console.log("Registering:", first_name, last_name, email, region);
-
     let data = "first_name="+encodeURIComponent(first_name)
     data += "&last_name="+encodeURIComponent(last_name)
     data += "&email="+encodeURIComponent(email)
@@ -199,17 +234,13 @@ function registerUser(){
     fetch(addurl, {
         method: submit_method,
         body: data,
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        }
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }
     })
     .then(function(response){
         if (response.ok) {
-            console.log("User Saved");
             document.getElementById("user_modal").style.display = "none"; 
             showSuccess("User Registered!"); 
         } else {
-            console.log("Error saving user");
             response.text().then(text => alert(text));
         }
     })
@@ -223,27 +254,19 @@ function do_delete(id){
         alert("Please login first")
         return;
     }
-    console.log("you are going to delete post: ", id)
-    
     if (confirm("Are you sure?")) { 
         fetch(url + "/home/"+id, {
             method: "DELETE",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            }
+            headers: { "Content-Type": "application/x-www-form-urlencoded" }
         })
         .then(function(response){
             console.log("Deleted")
-            load()
+            loadMyPosts() // Reload My Posts
         })
-    } else {
-        console.log("Delete canceled")
     }
 }
 
 function do_edit(post){
-    console.log("you are going to edit post: ", post.id)
-    
     let postIn = document.querySelector('#post');
     let authorIn = document.querySelector('#author');
     let titleIn = document.querySelector('#title');
@@ -254,6 +277,8 @@ function do_edit(post){
 
     document.querySelector("#postSubmitButton").innerHTML = "SAVE"
     editID = post.id
+    
+    window.scrollTo(0, 0);
 }
 
 function reset_form(){
@@ -265,7 +290,8 @@ function reset_form(){
     if (authorIn) authorIn.value = "";
     if (titleIn) titleIn.value = "";
 
-    document.querySelector("#postSubmitButton").innerHTML = "SUBMIT"
+    let btn = document.querySelector("#postSubmitButton");
+    if(btn) btn.innerHTML = "SUBMIT";
 }
 
 function isLoggedIn(){
@@ -273,12 +299,9 @@ function isLoggedIn(){
     return sessionID !== null && sessionID !== "";
 }
 
-// --- UPDATED: Login function with error handling ---
 function loginUser() {
-    console.log("log the user in here");
     let login_email = document.querySelector('#login_input_email').value;
     let login_password = document.querySelector('#login_input_password').value;
-    console.log("Your email is " + login_email);
 
     var data = "email=" + encodeURIComponent(login_email);
     data += "&password=" + encodeURIComponent(login_password);
@@ -292,45 +315,32 @@ function loginUser() {
         }
     })
     .then(function(response){
-        // Check if the request was successful (Status 200-299)
         if (response.ok) {
             response.json().then(function(data){
-                console.log("The data is ", data);
                 localStorage.setItem('sessionID', data.id);
-                
-                if(data.region) {
-                    localStorage.setItem('userRegion', data.region);
-                }
+                if(data.region) localStorage.setItem('userRegion', data.region);
 
                 showSuccess("logged in!")
                 document.getElementById("login_modal").style.display = "none";
                 load()
             });
         } else {
-            // If failed (e.g., 401), get the error message as TEXT, not JSON
             response.text().then(function(text){
                 alert("Login Failed: " + text);
-                // Don't close the modal, let them retry
             });
         }
     })
     .catch(function(err){
-        console.error(err);
         alert("Login Error: " + err.message);
     });
 }
-// --------------------------------------------------
 
 function logoutUser() {
-    console.log("Logout clicked"); 
-    
     if (typeof delete_session === "function") {
         delete_session();
     }
-
     localStorage.removeItem('sessionID');
     localStorage.removeItem('userRegion');
-
     load(); 
     showSuccess("Logged out!");
 }
@@ -361,10 +371,13 @@ loginButton.onclick = function() {
     document.getElementById("login_modal").style.display = "block";
 };
 
+// Logout is now handled inside the load() logic via the new container, 
+// but we still need to attach the event listener once:
 let logoutButton = document.querySelector("#logout");
-if (logoutButton) {
-    logoutButton.onclick = logoutUser;
-}
+if (logoutButton) logoutButton.onclick = logoutUser;
+
+let myPostsButton = document.querySelector("#my_posts_btn");
+// The onclick for myPostsButton is now dynamically set in load() and loadMyPosts()
 
 document.querySelector("#close-user-modal").onclick = function () {
     document.getElementById("user_modal").style.display = "none";

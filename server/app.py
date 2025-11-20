@@ -29,6 +29,19 @@ def get_feed():
     feed = db.readAllRecords()
     return jsonify(feed), 200, {"Access-Control-Allow-Origin":"*"}
 
+# --- NEW ROUTE: Get only logged-in user's posts ---
+@app.route("/home/my-posts", methods=["GET"])
+def get_my_posts():
+    db = DB("posts.db")
+    user_email = g.session_data.get("user_id")
+    
+    if not user_email:
+        return "Unauthorized", 401, {"Access-Control-Allow-Origin":"*"}
+
+    my_posts = db.getPostsByOwner(user_email)
+    return jsonify(my_posts), 200, {"Access-Control-Allow-Origin":"*"}
+# --------------------------------------------------
+
 @app.route("/home/<int:id>", methods=["GET"])
 def get_single_post(id):
     db = DB("posts.db")
@@ -42,7 +55,6 @@ def get_single_post(id):
 def create_post():
     db = DB("posts.db")
     
-    # Check authentication
     user_email = g.session_data.get("user_id")
     if not user_email:
         return "Unauthorized", 401, {"Access-Control-Allow-Origin":"*"}
@@ -51,9 +63,7 @@ def create_post():
     if not user:
         return "User not found", 404, {"Access-Control-Allow-Origin":"*"}
     
-    # Auto-detect region and Date
     region = user['region']
-    
     today = date.today().strftime("%m-%d-%Y") 
     
     print(request.form)
@@ -61,7 +71,8 @@ def create_post():
          "author": request.form['author'],
         "region": region,
         "title": request.form['title'],
-        "post": request.form['post']
+        "post": request.form['post'],
+        "owner": user_email # Save the owner email
         }
     db.saveRecord(d)
     return "Created", 201, {"Access-Control-Allow-Origin":"*"}
@@ -69,8 +80,6 @@ def create_post():
 @app.route("/home/<int:id>", methods=["PUT"])
 def edit_post(id):
     db = DB("posts.db")
-    
-    # Preserve existing region AND date on edit
     original_post = db.readOneRecord(id)
     if not original_post:
         return "Post not found", 404, {"Access-Control-Allow-Origin":"*"}
@@ -173,15 +182,13 @@ def validateUser():
         g.session_data["user_id"] = email
         print ("I just set the g.session_data to ", g.session_data)
         
-        # --- NEW: Retrieve user's region to send back to client ---
         user = t.getUserByEmail(email)
         region = user['region'] if user else ""
-        # ----------------------------------------------------------
 
         return jsonify({
             "msg": "Valid email",
             "id": g.session_id,
-            "region": region # Send region
+            "region": region 
         }), 200, {"Access-Control-Allow-Origin": "*"}
     else:
         return "Invalid login credentials", 401, {"Access-Control-Allow-Origin": "*"}
