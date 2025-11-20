@@ -5,13 +5,11 @@ function delete_session(){
     fetch(apiurl + "/sessions", {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded",
-            //add something
             "Authorization": authorizationHeader()
         },
         method: "DELETE",
     })
     .then(function(response){
-        //don't set this until we get results from the fetch request
         console.log("session deleted");
     })    
 }
@@ -38,9 +36,10 @@ function createSessionId(){
         if(response.status == 200){
             response.json().then(function(session){
                 localStorage.setItem('sessionID', session.id)
-                if (session.data.fav_color){
-                    inputPicker.value = session.data.fav_color
-                    document.body.style.backgroundColor = session.data.fav_color
+                
+                if (session.data && session.data.theme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                    document.getElementById("theme_toggle").innerText = "Light Mode";
                 }
             })
         }

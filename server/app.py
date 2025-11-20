@@ -29,7 +29,6 @@ def get_feed():
     feed = db.readAllRecords()
     return jsonify(feed), 200, {"Access-Control-Allow-Origin":"*"}
 
-# --- NEW ROUTE: Get only logged-in user's posts ---
 @app.route("/home/my-posts", methods=["GET"])
 def get_my_posts():
     db = DB("posts.db")
@@ -40,7 +39,6 @@ def get_my_posts():
 
     my_posts = db.getPostsByOwner(user_email)
     return jsonify(my_posts), 200, {"Access-Control-Allow-Origin":"*"}
-# --------------------------------------------------
 
 @app.route("/home/<int:id>", methods=["GET"])
 def get_single_post(id):
@@ -72,7 +70,7 @@ def create_post():
         "region": region,
         "title": request.form['title'],
         "post": request.form['post'],
-        "owner": user_email # Save the owner email
+        "owner": user_email 
         }
     db.saveRecord(d)
     return "Created", 201, {"Access-Control-Allow-Origin":"*"}
@@ -169,6 +167,12 @@ def deleteSessionData():
     if "id" in g.session_data:
         del g.session_data["id"]
     return "Deleted", 200, {"Access-Control-Allow-Origin": "*"}
+
+@app.route("/sessions/theme", methods=["PUT"])
+def set_theme():
+    theme = request.form.get("theme")
+    g.session_data["theme"] = theme
+    return "Theme Saved", 200, {"Access-Control-Allow-Origin": "*"}
 
 @app.route("/sessions/auth", methods = ["POST"])
 def validateUser():

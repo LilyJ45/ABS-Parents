@@ -2,22 +2,18 @@ console.log("connected")
 const url = "http://localhost:5000"
 let editID = null; 
 
-// --- MAIN FEED LOAD ---
 function load(){
     let createForm = document.getElementById("create_post_form");
-    let createHeader = document.getElementById("create_post_header"); // New Header
+    let createHeader = document.getElementById("create_post_header");
     let filterForm = document.getElementById("filter_form");
-    let feedHeader = document.getElementById("feed_header"); // Main Feed Header
+    let feedHeader = document.getElementById("feed_header");
     
     let loggedOutButtons = document.getElementById("logged_out_buttons");
     let loggedInButtons = document.getElementById("logged_in_buttons"); 
     let myPostsButton = document.getElementById("my_posts_btn");
     
-    // Always HIDE create form and header in main feed
     if(createForm) createForm.style.display = "none";
     if(createHeader) createHeader.style.display = "none";
-    
-    // Reset Header Text
     if(feedHeader) feedHeader.innerHTML = "Feed:";
 
     let fetchUrl = url + "/home";
@@ -33,13 +29,11 @@ function load(){
         if(loggedOutButtons) loggedOutButtons.style.display = "none";
         if(loggedInButtons) loggedInButtons.style.display = "flex";   
 
-        // Filter by Region
         let userRegion = localStorage.getItem('userRegion');
         if (userRegion) {
             fetchUrl = url + "/home/region/" + encodeURIComponent(userRegion);
         }
 
-        // --- TOGGLE LOGIC: Set button to "My Posts" ---
         if (myPostsButton) {
             myPostsButton.innerHTML = "My Posts";
             myPostsButton.onclick = loadMyPosts;
@@ -58,25 +52,18 @@ function load(){
         .catch(error => console.error("Error:", error));
 }
 
-// --- MY POSTS TAB LOAD ---
 function loadMyPosts(){
     let createForm = document.getElementById("create_post_form");
-    let createHeader = document.getElementById("create_post_header"); // New Header
+    let createHeader = document.getElementById("create_post_header");
     let filterForm = document.getElementById("filter_form");
     let myPostsButton = document.getElementById("my_posts_btn");
-    let feedHeader = document.getElementById("feed_header"); // Main Feed Header
+    let feedHeader = document.getElementById("feed_header"); 
 
-    // SHOW Create form and header here
     if(createForm) createForm.style.display = "flex";
     if(createHeader) createHeader.style.display = "block";
-
-    // HIDE Filter form
     if(filterForm) filterForm.style.display = "none";
-    
-    // Change Header Text
     if(feedHeader) feedHeader.innerHTML = "My Posts:";
 
-    // --- TOGGLE LOGIC: Set button to "Back to Feed" ---
     if (myPostsButton) {
         myPostsButton.innerHTML = "Back to Feed";
         myPostsButton.onclick = load; 
@@ -145,11 +132,11 @@ function load_feed(post, isEditable){
     div.append(infoDiv);
     div.append(postDescriptionp);
 
-    // Only append controls if this specific feed view allows it
     if (isEditable) {
         div.append(controlsDiv);
     }
 }
+
 
 function load_regional_feed(region) {
     let feed_div = document.querySelector(".feed");
@@ -204,7 +191,7 @@ function addNewPost(){
         .then(function(response){
             if (response.ok) {
                 console.log("Saved")
-                loadMyPosts() // Reload "My Posts" after saving
+                loadMyPosts() 
                 reset_form()
             } else {
                 response.text().then(text => alert("Failed to save: " + text));
@@ -261,7 +248,7 @@ function do_delete(id){
         })
         .then(function(response){
             console.log("Deleted")
-            loadMyPosts() // Reload My Posts
+            loadMyPosts() 
         })
     }
 }
@@ -319,10 +306,8 @@ function loginUser() {
             response.json().then(function(data){
                 localStorage.setItem('sessionID', data.id);
                 if(data.region) localStorage.setItem('userRegion', data.region);
-
-                showSuccess("logged in!")
-                document.getElementById("login_modal").style.display = "none";
-                load()
+                
+                location.reload(); 
             });
         } else {
             response.text().then(function(text){
@@ -345,6 +330,35 @@ function logoutUser() {
     showSuccess("Logged out!");
 }
 
+function toggleTheme() {
+    let body = document.body;
+    body.classList.toggle('dark-mode');
+    
+    let btn = document.getElementById("theme_toggle");
+    let newTheme = "";
+    
+    if (body.classList.contains('dark-mode')) {
+        btn.innerText = "Light Mode";
+        newTheme = "dark";
+    } else {
+        btn.innerText = "Dark Mode";
+        newTheme = "light";
+    }
+
+    let data = "theme=" + encodeURIComponent(newTheme);
+    fetch(url + "/sessions/theme", {
+        method: "PUT",
+        body: data,
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": authorizationHeader()
+        }
+    });
+}
+
+let themeButton = document.getElementById("theme_toggle");
+if(themeButton) themeButton.onclick = toggleTheme;
+
 function showSuccess(message) {
     let modal = document.getElementById("success_modal");
     let content = modal.querySelector(".success-content");
@@ -357,7 +371,6 @@ function showSuccess(message) {
     }, 2000);
 }
 
-// EVENT LISTENERS
 let postButton = document.querySelector("#postSubmitButton")
 postButton.onclick = addNewPost
 
@@ -371,13 +384,11 @@ loginButton.onclick = function() {
     document.getElementById("login_modal").style.display = "block";
 };
 
-// Logout is now handled inside the load() logic via the new container, 
-// but we still need to attach the event listener once:
 let logoutButton = document.querySelector("#logout");
 if (logoutButton) logoutButton.onclick = logoutUser;
 
 let myPostsButton = document.querySelector("#my_posts_btn");
-// The onclick for myPostsButton is now dynamically set in load() and loadMyPosts()
+if (myPostsButton) myPostsButton.onclick = loadMyPosts;
 
 document.querySelector("#close-user-modal").onclick = function () {
     document.getElementById("user_modal").style.display = "none";

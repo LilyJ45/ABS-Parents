@@ -4,6 +4,43 @@ body {
     flex-direction: column;     
     align-items: center;  
     margin: 0;      
+    transition: background-color 0.3s; 
+}
+
+body.dark-mode {
+    background-color: #333;
+    color: #f0f0f0;
+}
+
+body.dark-mode header {
+    background-color: #444;
+    border-bottom: 1px solid #555;
+}
+
+body.dark-mode header h1 {
+    color: #a4d65e; 
+}
+
+body.dark-mode form {
+    background-color: #555;
+    color: white;
+}
+
+body.dark-mode .feed article {
+    background-color: #555;
+    color: #e0e0e0;
+    border: 1px solid #666;
+}
+
+body.dark-mode .modal-content, 
+body.dark-mode .success-content {
+    background-color: #444;
+    color: white;
+    border: 1px solid #666;
+}
+
+body.dark-mode label {
+    color: white;
 }
 
 h1 {
@@ -32,7 +69,11 @@ header img {
     height: 40px;
 }
 
-.right-section button {
+.center-section button {
+    margin-right: 15px; 
+}
+
+.right-section button, #theme_toggle {
     background-color: rgba(0, 169, 224);
     color: white;
     border: none;
@@ -44,6 +85,11 @@ header img {
 #logged_out_buttons, #logged_in_buttons {
     display: flex;
     gap: 10px;
+}
+
+#my_posts_btn {
+    min-width: 110px;
+    text-align: center;
 }
 
 form {
@@ -77,42 +123,34 @@ button {
     overflow-wrap: break-word;
 }
 
-/* Global H2 (Feed Header) */
 h2{
     color: white;
     font-size: 50px;
-    margin: 10px 0; /* Added explicit margin to control spacing around "Feed:" */
+    margin: 10px 0; 
 }
 
-/* --- NEW: Compact Styles for Feed Posts --- */
-
-/* Override huge font for post titles */
 .feed article h2 {
     font-size: 24px; 
-    margin: 0 0 5px 0; /* Remove top margin, small bottom margin */
+    margin: 0 0 5px 0; 
 }
 
-/* Reduce spacing in the info row */
 .post-info {
     display: flex;
     justify-content: space-between;
-    padding-bottom: 5px; /* Reduced from 10px */
-    margin-bottom: 5px;  /* Reduced from 10px */
-    font-size: 0.9em;    /* Optional: slightly smaller text for metadata */
+    padding-bottom: 5px; 
+    margin-bottom: 5px;  
+    font-size: 0.9em;    
 }
 
-/* Reduce margins on paragraphs inside posts */
 .feed article p {
     margin: 5px 0;
 }
-
-/* ------------------------------------------ */
 
 .post-controls {
     display: flex;
     justify-content: flex-end; 
     gap: 15px;                 
-    margin-top: 5px; /* Reduced from 10px */
+    margin-top: 5px; 
     border-top: 1px solid rgba(255, 255, 255, 0.3); 
     padding-top: 5px;
 }
