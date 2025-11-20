@@ -273,6 +273,7 @@ function isLoggedIn(){
     return sessionID !== null && sessionID !== "";
 }
 
+// --- UPDATED: Login function with error handling ---
 function loginUser() {
     console.log("log the user in here");
     let login_email = document.querySelector('#login_input_email').value;
@@ -291,28 +292,34 @@ function loginUser() {
         }
     })
     .then(function(response){
-        return response.json().then(function(data){
-            console.log("The data is ", data);
-
-            if (response.status === 200){
+        // Check if the request was successful (Status 200-299)
+        if (response.ok) {
+            response.json().then(function(data){
+                console.log("The data is ", data);
                 localStorage.setItem('sessionID', data.id);
                 
-                // --- NEW: Save User Region to LocalStorage ---
                 if(data.region) {
                     localStorage.setItem('userRegion', data.region);
                 }
-                // ---------------------------------------------
 
                 showSuccess("logged in!")
                 document.getElementById("login_modal").style.display = "none";
                 load()
-            }else{
-                alert("Login Failed: " + data);
-                document.getElementById("login_modal").style.display = "none";
-            }
-        })
+            });
+        } else {
+            // If failed (e.g., 401), get the error message as TEXT, not JSON
+            response.text().then(function(text){
+                alert("Login Failed: " + text);
+                // Don't close the modal, let them retry
+            });
+        }
     })
+    .catch(function(err){
+        console.error(err);
+        alert("Login Error: " + err.message);
+    });
 }
+// --------------------------------------------------
 
 function logoutUser() {
     console.log("Logout clicked"); 
@@ -322,9 +329,7 @@ function logoutUser() {
     }
 
     localStorage.removeItem('sessionID');
-    // --- NEW: Clear User Region ---
     localStorage.removeItem('userRegion');
-    // ------------------------------
 
     load(); 
     showSuccess("Logged out!");
