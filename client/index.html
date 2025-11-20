@@ -13,11 +13,15 @@
             <h1>Parents</h1>
         </div>
         <div class="right-section">
-            <button id ="createuser" type="button">Create User</button>
-            <button id ="login" type="button">Login</button>
+            <div id="logged_out_buttons">
+                <button id ="createuser" type="button">Create User</button>
+                <button id ="login" type="button">Login</button>
+            </div>
+            <button id ="logout" type="button" style="display:none;">Logout</button>
         </div>
     </header>
-    <form>
+    
+    <form id="create_post_form">
         <label for="date">Date:</label>
         <input id="date" type="date">
         <label for="author">Author:</label>
@@ -36,7 +40,8 @@
         <textarea id="post" rows="4"></textarea>
         <button id ="postSubmitButton" type="button">Post</button>
     </form>
-        <form>
+
+    <form>
         <label for="regionFilter">Filter Feed By:</label>
         <select id="regionFilter">
             <option value="Utah">Utah</option>
