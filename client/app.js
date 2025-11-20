@@ -1,44 +1,6 @@
 console.log("connected")
 const url = "http://localhost:5000"
 
-// function load(){
-//     if (!isLoggedIn()){
-//         alert("Please login first")
-//         return;
-//     }
-//     //blank out feed div
-//     let feed_div = document.querySelector(".feed")
-//     feed_div.innerHTML = ""
-//     reset_form()
-
-//     fetch(url + "/home")
-//         .then(function(response){
-//             response.json()
-//                 .then(function(data){
-//                     console.log(data)
-//                     data.forEach(post => load_feed(post));
-//     })
-// })
-// .then(function(response){
-//     return response.json().then(function(data){
-//         console.log("the data is ", data);
-
-//         if (response.status === 200){
-//             localStorage.setItem('sessionID', data.id);
-//             showSuccess("logged in!")
-//             loginModal.style.display = "none";
-//             load()
-//         }else{
-//             loginModal.style.display = "none";
-//             alert("Unable to sign in")
-//         }
-//     })
-// })
-// .catch(function(error){
-//     alert("Error: "+ error.message);
-// })
-// }
-
 function load(){
     if (!isLoggedIn()){
         alert("Please login first")
@@ -299,13 +261,25 @@ function loginUser() {
             if (response.status === 200){
                 localStorage.setItem('sessionID', data.id);
                 showSuccess("logged in!")
-                loginModal.style.display = "none";
+                document.getElementById("login_modal").style.display = "none";
                 load()
             }else{
-                loginModal.style.display = "none";
+                document.getElementById("login_modal").style.display = "none";
             }
         })
     })
+}
+
+function showSuccess(message) {
+    let modal = document.getElementById("success_modal");
+    let content = modal.querySelector(".success-content");
+    if (content) {
+        content.innerText = message;
+    }
+    modal.style.display = "block";
+    setTimeout(() => {
+        modal.style.display = "none";
+    }, 2000);
 }
 
 
