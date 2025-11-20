@@ -22,6 +22,8 @@ function load(){
     //blank out feed div
     let feed_div = document.querySelector(".feed")
     feed_div.innerHTML = ""
+    
+    // Safely reset form without crashing if elements are missing
     reset_form()
 
     fetch(url + "/home")
@@ -63,6 +65,7 @@ function load_feed(post){
     let postDescriptionp = document.createElement("p");
     postDescriptionp.innerHTML = post.post;
 
+    // Create the controls div, but don't append it yet
     let controlsDiv = document.createElement("div");
     controlsDiv.className = "post-controls"; 
 
@@ -87,6 +90,7 @@ function load_feed(post){
     div.append(infoDiv);
     div.append(postDescriptionp);
 
+    // Only append controls if logged in
     if (isLoggedIn()) {
         div.append(controlsDiv);
     }
@@ -114,17 +118,23 @@ function addNewPost(){
         alert("Please login first")
         return;
     }
-    let date = document.querySelector('#date').value
-    let author = document.querySelector('#author').value
-    let region = document.querySelector('#region').value
-    console.log("The region is ", region)
-    let title = document.querySelector('#title').value
-    let postInput = document.querySelector('#post')
-    let post = postInput.value
+    
+    // Ensure these elements exist before accessing .value
+    let authorInput = document.querySelector('#author');
+    let titleInput = document.querySelector('#title');
+    let postInput = document.querySelector('#post');
 
-    let data = "date="+encodeURIComponent(date)
-    data += "&author="+encodeURIComponent(author)
-    data += "&region="+encodeURIComponent(region)
+    if (!authorInput || !titleInput || !postInput) {
+        console.error("One or more input fields are missing from the DOM");
+        return;
+    }
+
+    let author = authorInput.value;
+    let title = titleInput.value;
+    let post = postInput.value;
+
+    // Removed Date and Region from here (handled by server)
+    let data = "author="+encodeURIComponent(author)
     data += "&title="+encodeURIComponent(title)
     data += "&post="+encodeURIComponent(post)
 
@@ -140,14 +150,22 @@ function addNewPost(){
         method: submit_method,
         body: data,
         headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": authorizationHeader() 
         }
     })
         .then(function(response){
-            console.log("Saved")
-            load()
-            postInput.value = ""
+            if (response.ok) {
+                console.log("Saved")
+                load()
+            } else {
+                console.log("Error saving post");
+                response.text().then(text => alert("Failed to save: " + text));
+            }
         })
+        .catch(function(error){
+            alert("Error: " + error.message);
+        });
 }
 
 function registerUser(){
@@ -215,22 +233,31 @@ function do_delete(id){
 
 function do_edit(post){
     console.log("you are going to edit post: ", post.id)
-    document.querySelector('#region').value = post.region
-    document.querySelector('#post').value = post.post
-    document.querySelector('#date').value = post.date
-    document.querySelector('#author').value = post.author
-    document.querySelector('#title').value = post.title
+    
+    // CLEANED: Only looking for elements that actually exist
+    let postIn = document.querySelector('#post');
+    let authorIn = document.querySelector('#author');
+    let titleIn = document.querySelector('#title');
+
+    if (postIn) postIn.value = post.post;
+    if (authorIn) authorIn.value = post.author;
+    if (titleIn) titleIn.value = post.title;
+    // Removed Date and Region logic
 
     document.querySelector("#postSubmitButton").innerHTML = "SAVE"
     editID = post.id
 }
 
 function reset_form(){
-    document.querySelector('#region').value = ""
-    document.querySelector('#post').value = ""
-    document.querySelector('#date').value = ""
-    document.querySelector('#author').value = ""
-    document.querySelector('#title').value = ""
+    // CLEANED: Only clearing elements that actually exist
+    let postIn = document.querySelector('#post');
+    let authorIn = document.querySelector('#author');
+    let titleIn = document.querySelector('#title');
+
+    if (postIn) postIn.value = "";
+    if (authorIn) authorIn.value = "";
+    if (titleIn) titleIn.value = "";
+    // Removed Date and Region resetting
 
     document.querySelector("#postSubmitButton").innerHTML = "SUBMIT"
 }
@@ -274,19 +301,15 @@ function loginUser() {
     })
 }
 
-// --- UPDATED FUNCTION: Logout ---
 function logoutUser() {
-    console.log("Logout clicked"); // Debugging log
+    console.log("Logout clicked"); 
     
-    // 1. Call the server delete function from sessions.js if it exists
     if (typeof delete_session === "function") {
         delete_session();
     }
 
-    // 2. Clear the local storage
     localStorage.removeItem('sessionID');
 
-    // 3. Update the UI
     load(); 
     showSuccess("Logged out!");
 }
@@ -317,7 +340,6 @@ loginButton.onclick = function() {
     document.getElementById("login_modal").style.display = "block";
 };
 
-// Connect the Logout button
 let logoutButton = document.querySelector("#logout");
 if (logoutButton) {
     logoutButton.onclick = logoutUser;
@@ -340,5 +362,4 @@ filterButton.onclick = function() {
     load_regional_feed(selectedRegion);
 };
 
-// Initial load
 load()

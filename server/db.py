@@ -88,6 +88,14 @@ class DB:
             d = dict_factory(self.cursor, row)
             users.append(d)
         return users
+    
+    def getUserByEmail(self, email):
+        data = [email]
+        self.cursor.execute("SELECT * FROM users WHERE email = ?", data)
+        row = self.cursor.fetchone()
+        if row:
+            return dict_factory(self.cursor, row)
+        return None
 
     def close(self):
         self.connection.close()

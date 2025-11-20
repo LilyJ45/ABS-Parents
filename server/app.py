@@ -2,6 +2,7 @@ from flask import Flask, jsonify, request, g
 from passlib.hash import bcrypt
 from session_store import SessionStore
 from db import DB
+from datetime import date
 
 app = Flask(__name__)
 
@@ -26,24 +27,37 @@ def after_request_func(response):
 def get_feed():
     db = DB("posts.db")
     feed = db.readAllRecords()
-    return feed, {"Access-Control-Allow-Origin":"*"}
+    return jsonify(feed), 200, {"Access-Control-Allow-Origin":"*"}
 
 @app.route("/home/<int:id>", methods=["GET"])
 def get_single_post(id):
     db = DB("posts.db")
     post = db.readOneRecord(id)
     if post:
-        return post, 200, {"Access-Control-Allow-Origin":"*"}
+        return jsonify(post), 200, {"Access-Control-Allow-Origin":"*"}
     else:
-        return {"error": "Post not found"}, 404, {"Access-Control-Allow-Origin":"*"}
+        return jsonify({"error": "Post not found"}), 404, {"Access-Control-Allow-Origin":"*"}
 
 @app.route("/home", methods=["POST"])
 def create_post():
     db = DB("posts.db")
+    
+    # Check authentication
+    user_email = g.session_data.get("user_id")
+    if not user_email:
+        return "Unauthorized", 401, {"Access-Control-Allow-Origin":"*"}
+        
+    user = db.getUserByEmail(user_email)
+    if not user:
+        return "User not found", 404, {"Access-Control-Allow-Origin":"*"}
+    
+    region = user['region']
+    today = date.today().strftime("%m-%d-%Y")
+
     print(request.form)
-    d = {"date": request.form['date'],
+    d = {"date": today,
          "author": request.form['author'],
-        "region": request.form['region'],
+        "region": region,
         "title": request.form['title'],
         "post": request.form['post']
         }
@@ -53,10 +67,18 @@ def create_post():
 @app.route("/home/<int:id>", methods=["PUT"])
 def edit_post(id):
     db = DB("posts.db")
+    
+    original_post = db.readOneRecord(id)
+    if not original_post:
+        return "Post not found", 404, {"Access-Control-Allow-Origin":"*"}
+    
+    region = original_post['region']
+    post_date = original_post['date']
+
     print(request.form)
-    d = {"date": request.form['date'],
+    d = {"date": post_date,
          "author": request.form['author'],
-        "region": request.form['region'],
+        "region": region, 
         "title": request.form['title'],
         "post": request.form['post']
         }
@@ -75,9 +97,15 @@ def get_feed_by_region(region_name):
     db = DB("posts.db")
     all_posts = db.readAllRecords()
     filtered_posts = [post for post in all_posts if post['region'].lower() == region_name.lower()]
-    return filtered_posts, {"Access-Control-Allow-Origin":"*"}
+    return jsonify(filtered_posts), 200, {"Access-Control-Allow-Origin":"*"}
 
-@app.route("/users", methods=["POST"]) # fix the if logic on this
+@app.route("/users", methods=["GET"])
+def get_users():
+    db = DB("posts.db")
+    users = db.readAllUsers()
+    return jsonify(users), 200, {"Access-Control-Allow-Origin":"*"}
+
+@app.route("/users", methods=["POST"])
 def create_user():
     db = DB("posts.db")
     print(request.form)
@@ -87,11 +115,12 @@ def create_user():
         "password": request.form['password'],
         "region": request.form['region'] 
         }
-    if  db.getUserPasswordByEmail(request.form['email']) is None:
+    
+    if db.getUserPasswordByEmail(request.form['email']) is None:
         db.saveUser(d)
         return "Created", 201, {"Access-Control-Allow-Origin":"*"}
     else:
-        return "User already exists", 200, {"Access-Control-Allow-Origin":"*"}
+        return "User already exists", 409, {"Access-Control-Allow-Origin":"*"}
 
 session_store = SessionStore()
 
@@ -105,6 +134,8 @@ def load_session_data():
     if session_id:
         session_data = session_store.get_session_data(session_id)
         print("The session data is ", session_data)
+    else:
+        session_data = None
 
     if session_id == None or session_data==None:
         session_id = session_store.create_session()
@@ -116,10 +147,10 @@ def load_session_data():
 
 @app.route("/sessions", methods = ["GET"])
 def retrieveSession():
-    return{
+    return jsonify({
         "id": g.session_id,
         "data": g.session_data
-    }, 200, {"Access-Control-Allow-Origin": "*"}
+    }), 200, {"Access-Control-Allow-Origin": "*"}
 
 @app.route("/sessions", methods = ["DELETE"])
 def deleteSessionData():
@@ -138,19 +169,13 @@ def validateUser():
     if valid:
         g.session_data["user_id"] = email
         print ("I just set the g.session_data to ", g.session_data)
-        return{
+        return jsonify({
             "msg": "Valid email",
             "id": g.session_id
-        }, 200, {"Access-Control-Allow-Origin": "*"}
+        }), 200, {"Access-Control-Allow-Origin": "*"}
     else:
-        return "Invalid login {email}", 401, {"Access-Control-Allow-Origin": "*"}
+        return "Invalid login credentials", 401, {"Access-Control-Allow-Origin": "*"}
 
-
-@app.route("/users", methods=["GET"]) #testing purposes only 
-def get_users():
-    db = DB("posts.db")
-    users = db.readAllUsers()
-    return jsonify(users), 200, {"Access-Control-Allow-Origin":"*"}
 
 @app.errorhandler(404)
 def not_found(error):
@@ -160,4 +185,5 @@ def not_found(error):
 def main():
     app.run()
 
-main()
+if __name__ == "__main__":
+    main()

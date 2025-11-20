@@ -21,7 +21,7 @@ function authorizationHeader(){
     if (sessionID)
     {
         console.log("Found a session id in the auth header")
-        return "Bearer" + sessionID
+        return "Bearer " + sessionID
     }
     else{
         return null
