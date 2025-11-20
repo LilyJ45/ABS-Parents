@@ -52,16 +52,21 @@ class DB:
         self.connection.commit()
 
     def validatePassword(self, email, password):
-        stored_password = self.getUserPAsswordByEmail(email)
+        stored_password = self.getUserPasswordByEmail(email)
         if stored_password is not None:
             if bcrypt.verify(password, stored_password[0]):
                 print ("Valid")
                 return True
         return False
     
+    def getUserPasswordByEmail(self, email):
+        data = [email]
+        self.cursor.execute("SELECT password FROM users WHERE email = ?", data)
+        return self.cursor.fetchone()
+    
     def userExists(self,email):
         data = [email]
-        self.cursor.execute("SELECT * FROM users WHERE email =?",[data])
+        self.cursor.execute("SELECT * FROM users WHERE email =?", data)
         rows = self.cursor.fetchone()
         print ("the rows are: ", rows)
         return len(rows) > 0
@@ -69,9 +74,20 @@ class DB:
     def saveUser(self, record):
         plaintext_password = record["password"]
         encrypted_password = bcrypt.hash(plaintext_password)
-        data = [record["first_name"], record["last_name"], record["email"], encrypted_password]
-        self.cursor.execute("INSERT INTO users (first_name, last_name, email, password) VALUES (?,?,?,?)", data)
+        
+        data = [record["first_name"], record["last_name"], record["email"], encrypted_password, record["region"]]
+        
+        self.cursor.execute("INSERT INTO users (firstname, lastname, email, password, region) VALUES (?,?,?,?,?)", data)
         self.connection.commit()
+
+    def readAllUsers(self): #testing purposes only
+        self.cursor.execute("SELECT * FROM users")
+        rows = self.cursor.fetchall()
+        users = []
+        for row in rows:
+            d = dict_factory(self.cursor, row)
+            users.append(d)
+        return users
 
     def close(self):
         self.connection.close()

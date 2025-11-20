@@ -2,23 +2,43 @@ body {
     background-color: rgba(0, 169, 224);
     display: flex;              
     flex-direction: column;     
-    align-items: center;        
+    align-items: center;  
+    margin: 0;      
 }
 
 h1 {
     color: rgba(164, 214, 94);
-    font-size: 200px;
     font-weight: bold;
 }
 
 header {
     background-color: white;
-    border-radius: 10px;      
-    padding: 10px;
-    display: flex;     
-    align-items: center;        
+    width: 100%;
+    height: 50px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20px;
+    box-sizing: border-box;
+}
+
+.left-section {
+    display: flex;
+    align-items: center;
     gap: 10px;
-    max-height: 300px; 
+}
+
+header img {
+    height: 40px;
+}
+
+.right-section button {
+    background-color: rgba(0, 169, 224);
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 12px;
+    cursor: pointer;
 }
 
 form {
@@ -77,3 +97,24 @@ h2{
     font-size: 1.2em; 
     cursor: pointer;
 }
+
+.modal,
+.success_modal {
+    display: none;        /* hide by default */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.4); /* dim background */
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content,
+.success-content {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+

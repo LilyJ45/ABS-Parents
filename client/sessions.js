@@ -1,7 +1,8 @@
 console.log("connected")
+const apiurl = "http://localhost:5000"
 
 function delete_session(){
-    fetch("http://localhost:8080/sessions", {
+    fetch(apiurl + "/sessions", {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded",
             //add something
@@ -28,7 +29,7 @@ function authorizationHeader(){
 }
 
 function createSessionId(){
-    fetch("http://localhost:8080/sessions", {
+    fetch(apiurl + "/sessions", {
         headers: {
             "Authorization": authorizationHeader()
         },

@@ -8,7 +8,7 @@ app = Flask(__name__)
 @app.before_request
 def before_request_function():
     if request.method == "OPTIONS":
-        response = app.response_cass("", status=204)
+        response = app.response_class("", status=204)
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
@@ -79,7 +79,7 @@ def get_feed_by_region(region_name):
 
 @app.route("/users", methods=["POST"]) # fix the if logic on this
 def create_user():
-    db = DB("trails.db")
+    db = DB("posts.db")
     print(request.form)
     d = {"first_name": request.form['first_name'],
         "last_name": request.form['last_name'],
@@ -119,13 +119,13 @@ def retrieveSession():
     return{
         "id": g.session_id,
         "data": g.session_data
-    }, 200, {"Access-Control-Allow_Origin": "*"}
+    }, 200, {"Access-Control-Allow-Origin": "*"}
 
 @app.route("/sessions", methods = ["DELETE"])
 def deleteSessionData():
     if "id" in g.session_data:
         del g.session_data["id"]
-    return "Deleted", 200, {"Access-Control-Allow_Origin": "*"}
+    return "Deleted", 200, {"Access-Control-Allow-Origin": "*"}
 
 @app.route("/sessions/auth", methods = ["POST"])
 def validateUser():
@@ -133,7 +133,7 @@ def validateUser():
     password = request.form["password"]
     print(f'the email is {email} the password is {password}')
 
-    t = DB('trails.db')
+    t = DB('posts.db')
     valid = t.validatePassword(email, password)
     if valid:
         g.session_data["user_id"] = email
@@ -141,10 +141,16 @@ def validateUser():
         return{
             "msg": "Valid email",
             "id": g.session_id
-        }, 200, {"Access-Control-Allow_Origin": "*"}
+        }, 200, {"Access-Control-Allow-Origin": "*"}
     else:
-        return "Invalid login {email}", 401, {"Access-Control-Allow_Origin": "*"}
+        return "Invalid login {email}", 401, {"Access-Control-Allow-Origin": "*"}
 
+
+@app.route("/users", methods=["GET"]) #testing purposes only 
+def get_users():
+    db = DB("posts.db")
+    users = db.readAllUsers()
+    return jsonify(users), 200, {"Access-Control-Allow-Origin":"*"}
 
 @app.errorhandler(404)
 def not_found(error):

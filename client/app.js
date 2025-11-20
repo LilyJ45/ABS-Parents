@@ -1,6 +1,44 @@
 console.log("connected")
 const url = "http://localhost:5000"
 
+// function load(){
+//     if (!isLoggedIn()){
+//         alert("Please login first")
+//         return;
+//     }
+//     //blank out feed div
+//     let feed_div = document.querySelector(".feed")
+//     feed_div.innerHTML = ""
+//     reset_form()
+
+//     fetch(url + "/home")
+//         .then(function(response){
+//             response.json()
+//                 .then(function(data){
+//                     console.log(data)
+//                     data.forEach(post => load_feed(post));
+//     })
+// })
+// .then(function(response){
+//     return response.json().then(function(data){
+//         console.log("the data is ", data);
+
+//         if (response.status === 200){
+//             localStorage.setItem('sessionID', data.id);
+//             showSuccess("logged in!")
+//             loginModal.style.display = "none";
+//             load()
+//         }else{
+//             loginModal.style.display = "none";
+//             alert("Unable to sign in")
+//         }
+//     })
+// })
+// .catch(function(error){
+//     alert("Error: "+ error.message);
+// })
+// }
+
 function load(){
     if (!isLoggedIn()){
         alert("Please login first")
@@ -13,30 +51,15 @@ function load(){
 
     fetch(url + "/home")
         .then(function(response){
-            response.json()
-                .then(function(data){
-                    console.log(data)
-                    data.forEach(post => load_feed(post));
-    })
-})
-.then(function(response){
-    return response.json().then(function(data){
-        console.log("the data is ", data);
-
-        if (response.status === 200){
-            localStorage.setItem('sessionID', data.id);
-            showSuccess("logged in!")
-            loginModal.style.display = "none";
-            load()
-        }else{
-            loginModal.style.display = "none";
-            alert("Unable to sign in")
-        }
-    })
-})
-.catch(function(error){
-    alert("Error: "+ error.message);
-})
+            return response.json(); // Return the promise so we can catch errors if needed
+        })
+        .then(function(data){
+            console.log(data)
+            data.forEach(post => load_feed(post));
+        })
+        .catch(function(error){
+            alert("Error: "+ error.message);
+        });
 }
 
 function load_feed(post){
@@ -152,28 +175,27 @@ function addNewPost(){
 
 function registerUser(){
     //get the form data
-    let first_name = document.querySelector('#first_name').value
-    console.log("The first name is ", first_name)
-    let last_name = document.querySelector('#last_name').value
-    console.log("The last name is ", last_name)
-    let email = document.querySelector('#email').value
-    console.log("The email is ", email)
-    let password = document.querySelector('#password').value
-    console.log("The password is ", password)
-    let region = document.querySelector('#region').value
-    console.log("The region is ", region)
+    let first_name = document.querySelector('#user_input_fname').value;
+    let last_name = document.querySelector('#user_input_lname').value;
+    let email = document.querySelector('#user_input_email').value;
+    let password = document.querySelector('#user_input_password').value;
+    let region = document.querySelector('#user_input_region').value;
+
+    console.log("The first name is ", first_name);
+    console.log("The last name is ", last_name);
+    console.log("The email is ", email);
+    console.log("The password is ", password);
+    console.log("The region is ", region);
 
     //get it ready to send to api
-    let data = "first_name="+encodeURIComponent(first_name)
-    data += "&last_name="+encodeURIComponent(last_name)
-    data += "&email="+encodeURIComponent(email)
-    data += "&password="+encodeURIComponent(password)
-    data += "&region="+encodeURIComponent(region)
+    let data = "first_name="+encodeURIComponent(first_name);
+    data += "&last_name="+encodeURIComponent(last_name);
+    data += "&email="+encodeURIComponent(email);
+    data += "&password="+encodeURIComponent(password);
+    data += "&region="+encodeURIComponent(region);
 
-    let submit_method = "POST"
-    const button_text = document.querySelector("#create_user_button").innerHTML
-    let addurl = url+"/users"
-        addurl = url + "/users" + email
+    let submit_method = "POST";
+    let addurl = url + "/users";
 
     //send to api
     fetch(addurl, {
@@ -183,12 +205,22 @@ function registerUser(){
             "Content-Type": "application/x-www-form-urlencoded"
         }
     })
-        .then(function(response){
-            console.log("Saved")
-            load()
-        })
-
-    //display results
+    .then(function(response){
+        if (response.ok) {
+            console.log("User Saved");
+            document.getElementById("user_modal").style.display = "none"; // Close modal
+            document.getElementById("success_modal").style.display = "block"; // Show success
+            setTimeout(() => {
+                document.getElementById("success_modal").style.display = "none";
+            }, 2000);
+        } else {
+            console.log("Error saving user");
+            response.text().then(text => alert(text)); 
+        }
+    })
+    .catch(function(error){
+        alert("Error: " + error.message);
+    });
 }
 
 function do_delete(id){
@@ -257,7 +289,7 @@ function loginUser() {
         method: "POST",
         headers: {
             "Authorization": authorizationHeader(),
-            "Content_Type": "application/x-www-form-urlencoded"
+            "Content-Type": "application/x-www-form-urlencoded"
         }
     })
     .then(function(response){
@@ -265,7 +297,7 @@ function loginUser() {
             console.log("The data is ", data);
 
             if (response.status === 200){
-                localStorage.setItem('SessionID', data.id);
+                localStorage.setItem('sessionID', data.id);
                 showSuccess("logged in!")
                 loginModal.style.display = "none";
                 load()
@@ -279,6 +311,30 @@ function loginUser() {
 
 let postButton = document.querySelector("#postSubmitButton")
 postButton.onclick = addNewPost
+
+let createUserButton = document.querySelector("#createuser")
+createUserButton.onclick = function() {
+    document.getElementById("user_modal").style.display = "block";
+};
+
+let loginButton = document.querySelector("#login")
+loginButton.onclick = function() {
+    document.getElementById("login_modal").style.display = "block";
+};
+
+document.querySelector("#close-user-modal").onclick = function () {
+    document.getElementById("user_modal").style.display = "none";
+};
+
+document.querySelector("#close-login-modal").onclick = function () {
+    document.getElementById("login_modal").style.display = "none";
+};
+
+let registerSubmitButton = document.querySelector("#user_submit_button");
+registerSubmitButton.onclick = registerUser;
+
+let loginSubmitButton = document.querySelector("#login_submit_button");
+loginSubmitButton.onclick = loginUser;
 
 let filterButton = document.querySelector("#filterSubmitButton")
 filterButton.onclick = function() {
