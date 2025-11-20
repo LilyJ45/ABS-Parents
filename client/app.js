@@ -4,29 +4,41 @@ let editID = null;
 
 function load(){
     let createForm = document.getElementById("create_post_form");
+    let filterForm = document.getElementById("filter_form");
     let loggedOutButtons = document.getElementById("logged_out_buttons");
     let logoutButton = document.getElementById("logout");
     
+    // Default URL (fetch all posts)
+    let fetchUrl = url + "/home";
+
     if (!isLoggedIn()){
         // LOGGED OUT STATE
-        if(createForm) createForm.style.display = "none";     // Hide Post Form
-        if(loggedOutButtons) loggedOutButtons.style.display = "block"; // Show Login/Register
-        if(logoutButton) logoutButton.style.display = "none"; // Hide Logout
+        if(createForm) createForm.style.display = "none";
+        if(filterForm) filterForm.style.display = "flex"; // Show Filter
+        if(loggedOutButtons) loggedOutButtons.style.display = "block";
+        if(logoutButton) logoutButton.style.display = "none";
     } else {
         // LOGGED IN STATE
-        if(createForm) createForm.style.display = "flex";     // Show Post Form
-        if(loggedOutButtons) loggedOutButtons.style.display = "none"; // Hide Login/Register
-        if(logoutButton) logoutButton.style.display = "block"; // Show Logout
+        if(createForm) createForm.style.display = "flex";
+        if(filterForm) filterForm.style.display = "none"; // Hide Filter
+        if(loggedOutButtons) loggedOutButtons.style.display = "none";
+        if(logoutButton) logoutButton.style.display = "block";
+
+        // Change URL to fetch ONLY the user's region
+        let userRegion = localStorage.getItem('userRegion');
+        if (userRegion) {
+            console.log("Fetching feed for region:", userRegion);
+            fetchUrl = url + "/home/region/" + encodeURIComponent(userRegion);
+        }
     }
 
     //blank out feed div
     let feed_div = document.querySelector(".feed")
     feed_div.innerHTML = ""
     
-    // Safely reset form without crashing if elements are missing
     reset_form()
 
-    fetch(url + "/home")
+    fetch(fetchUrl)
         .then(function(response){
             return response.json(); 
         })
@@ -119,7 +131,6 @@ function addNewPost(){
         return;
     }
     
-    // Ensure these elements exist before accessing .value
     let authorInput = document.querySelector('#author');
     let titleInput = document.querySelector('#title');
     let postInput = document.querySelector('#post');
@@ -133,7 +144,6 @@ function addNewPost(){
     let title = titleInput.value;
     let post = postInput.value;
 
-    // Removed Date and Region from here (handled by server)
     let data = "author="+encodeURIComponent(author)
     data += "&title="+encodeURIComponent(title)
     data += "&post="+encodeURIComponent(post)
@@ -234,7 +244,6 @@ function do_delete(id){
 function do_edit(post){
     console.log("you are going to edit post: ", post.id)
     
-    // CLEANED: Only looking for elements that actually exist
     let postIn = document.querySelector('#post');
     let authorIn = document.querySelector('#author');
     let titleIn = document.querySelector('#title');
@@ -242,14 +251,12 @@ function do_edit(post){
     if (postIn) postIn.value = post.post;
     if (authorIn) authorIn.value = post.author;
     if (titleIn) titleIn.value = post.title;
-    // Removed Date and Region logic
 
     document.querySelector("#postSubmitButton").innerHTML = "SAVE"
     editID = post.id
 }
 
 function reset_form(){
-    // CLEANED: Only clearing elements that actually exist
     let postIn = document.querySelector('#post');
     let authorIn = document.querySelector('#author');
     let titleIn = document.querySelector('#title');
@@ -257,7 +264,6 @@ function reset_form(){
     if (postIn) postIn.value = "";
     if (authorIn) authorIn.value = "";
     if (titleIn) titleIn.value = "";
-    // Removed Date and Region resetting
 
     document.querySelector("#postSubmitButton").innerHTML = "SUBMIT"
 }
@@ -290,6 +296,13 @@ function loginUser() {
 
             if (response.status === 200){
                 localStorage.setItem('sessionID', data.id);
+                
+                // --- NEW: Save User Region to LocalStorage ---
+                if(data.region) {
+                    localStorage.setItem('userRegion', data.region);
+                }
+                // ---------------------------------------------
+
                 showSuccess("logged in!")
                 document.getElementById("login_modal").style.display = "none";
                 load()
@@ -309,6 +322,9 @@ function logoutUser() {
     }
 
     localStorage.removeItem('sessionID');
+    // --- NEW: Clear User Region ---
+    localStorage.removeItem('userRegion');
+    // ------------------------------
 
     load(); 
     showSuccess("Logged out!");

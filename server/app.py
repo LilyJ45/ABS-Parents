@@ -2,7 +2,7 @@ from flask import Flask, jsonify, request, g
 from passlib.hash import bcrypt
 from session_store import SessionStore
 from db import DB
-from datetime import date
+from datetime import date 
 
 app = Flask(__name__)
 
@@ -51,11 +51,13 @@ def create_post():
     if not user:
         return "User not found", 404, {"Access-Control-Allow-Origin":"*"}
     
+    # Auto-detect region and Date
     region = user['region']
-    today = date.today().strftime("%m-%d-%Y")
-
+    
+    today = date.today().strftime("%m-%d-%Y") 
+    
     print(request.form)
-    d = {"date": today,
+    d = {"date": today, 
          "author": request.form['author'],
         "region": region,
         "title": request.form['title'],
@@ -68,15 +70,16 @@ def create_post():
 def edit_post(id):
     db = DB("posts.db")
     
+    # Preserve existing region AND date on edit
     original_post = db.readOneRecord(id)
     if not original_post:
         return "Post not found", 404, {"Access-Control-Allow-Origin":"*"}
     
     region = original_post['region']
-    post_date = original_post['date']
+    post_date = original_post['date'] 
 
     print(request.form)
-    d = {"date": post_date,
+    d = {"date": post_date, 
          "author": request.form['author'],
         "region": region, 
         "title": request.form['title'],
@@ -169,9 +172,16 @@ def validateUser():
     if valid:
         g.session_data["user_id"] = email
         print ("I just set the g.session_data to ", g.session_data)
+        
+        # --- NEW: Retrieve user's region to send back to client ---
+        user = t.getUserByEmail(email)
+        region = user['region'] if user else ""
+        # ----------------------------------------------------------
+
         return jsonify({
             "msg": "Valid email",
-            "id": g.session_id
+            "id": g.session_id,
+            "region": region # Send region
         }), 200, {"Access-Control-Allow-Origin": "*"}
     else:
         return "Invalid login credentials", 401, {"Access-Control-Allow-Origin": "*"}
